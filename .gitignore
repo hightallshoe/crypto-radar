@@ -1,0 +1,9 @@
+.venv/
+data/
+config.local.yaml
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+*.log
+.DS_Store

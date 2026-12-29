@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Crypto-Radar 系统架构与评估结论</title>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'JetBrains Mono', monospace; background: #020617; min-height: 100vh; padding: 2rem; color: white; }
+    .container { max-width: 1250px; margin: 0 auto; }
+    .header { margin-bottom: 2rem; }
+    .header-row { display: flex; align-items: center; gap: 1rem; margin-bottom: 0.5rem; }
+    .pulse-dot { width: 12px; height: 12px; background: #fbbf24; border-radius: 50%; }
+    h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.025em; }
+    .subtitle { color: #94a3b8; font-size: 0.875rem; margin-left: 1.75rem; }
+    .diagram-container { background: rgba(15, 23, 42, 0.5); border-radius: 1rem; border: 1px solid #1e293b; padding: 1.5rem; overflow-x: auto; }
+    svg { width: 100%; min-width: 900px; display: block; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; margin-top: 2rem; }
+    .card { background: rgba(15, 23, 42, 0.5); border-radius: 0.75rem; border: 1px solid #1e293b; padding: 1.25rem; }
+    .card-header { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem; }
+    .card-dot { width: 8px; height: 8px; border-radius: 50%; }
+    .card-dot.cyan { background: #22d3ee; }
+    .card-dot.emerald { background: #34d399; }
+    .card-dot.violet { background: #a78bfa; }
+    .card-dot.amber { background: #fbbf24; }
+    .card-dot.rose { background: #fb7185; }
+    .card h3 { font-size: 0.875rem; font-weight: 600; }
+    .card ul { list-style: none; color: #94a3b8; font-size: 0.75rem; }
+    .card li { margin-bottom: 0.375rem; }
+    .footer { text-align: center; margin-top: 1.5rem; color: #475569; font-size: 0.75rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="header-row">
+        <div class="pulse-dot"></div>
+        <h1>Crypto-Radar 系统架构与评估结论</h1>
+      </div>
+      <p class="subtitle">实时异常检测 → 本地 35B VLM 研判 → 24 天数据采集 → 实证证伪归档（未通过成本闸门）</p>
+    </div>
+
+    <div class="diagram-container">
+      <svg viewBox="0 0 1200 880">
+        <defs>
+          <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+            <polygon points="0 0, 10 3.5, 0 7" fill="#64748b" />
+          </marker>
+          <marker id="arrow-amber" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+            <polygon points="0 0, 10 3.5, 0 7" fill="#fbbf24" />
+          </marker>
+          <marker id="arrow-violet" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+            <polygon points="0 0, 10 3.5, 0 7" fill="#a78bfa" />
+          </marker>
+          <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+            <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1e293b" stroke-width="0.5"/>
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#grid)" />
+
+        <!-- ============ ARROWS ============ -->
+        <line x1="160" y1="122" x2="198" y2="122" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <text x="179" y="114" fill="#94a3b8" font-size="8" text-anchor="middle">ws</text>
+        <line x1="350" y1="122" x2="388" y2="122" stroke="#34d399" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <text x="369" y="114" fill="#94a3b8" font-size="8" text-anchor="middle">快照</text>
+        <line x1="540" y1="122" x2="578" y2="122" stroke="#34d399" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <text x="559" y="114" fill="#94a3b8" font-size="8" text-anchor="middle">信号</text>
+        <line x1="690" y1="122" x2="738" y2="122" stroke="#fbbf24" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <text x="714" y="114" fill="#94a3b8" font-size="8" text-anchor="middle">图+特征</text>
+        <line x1="920" y1="122" x2="958" y2="122" stroke="#22d3ee" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <text x="939" y="106" fill="#94a3b8" font-size="7" text-anchor="middle">conf≥7</text>
+        <line x1="635" y1="154" x2="635" y2="206" stroke="#a78bfa" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <text x="648" y="184" fill="#94a3b8" font-size="8">PNG</text>
+        <path d="M 790 154 L 790 185 L 500 185 L 500 226" fill="none" stroke="#a78bfa" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <text x="675" y="178" fill="#94a3b8" font-size="8" text-anchor="middle">ai_json 入库</text>
+        <path d="M 465 154 L 465 200 L 440 200 L 440 226" fill="none" stroke="#a78bfa" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <text x="410" y="196" fill="#94a3b8" font-size="8" text-anchor="middle">信号入库</text>
+        <path d="M 1020 294 L 1020 345 L 500 345 L 500 322" fill="none" stroke="#34d399" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <text x="760" y="338" fill="#94a3b8" font-size="8" text-anchor="middle">回填 price_1h / price_4h / change</text>
+        <line x1="825" y1="238" x2="825" y2="158" stroke="#fb7185" stroke-width="1.5" stroke-dasharray="4,4" marker-end="url(#arrowhead)"/>
+        <text x="880" y="200" fill="#fb7185" font-size="8">注入 prompt</text>
+        <path d="M 420 320 L 420 470 L 145 470 L 145 516" fill="none" stroke="#a78bfa" stroke-width="1.5" stroke-dasharray="5,5" marker-end="url(#arrow-violet)"/>
+        <text x="290" y="462" fill="#a78bfa" font-size="8" text-anchor="middle">评估数据集（4,308 条总样本 / 3,847 条冻结期）</text>
+        <line x1="250" y1="565" x2="298" y2="565" stroke="#fbbf24" stroke-width="1.5" marker-end="url(#arrow-amber)"/>
+        <path d="M 490 545 L 515 545 L 515 505 L 538 505" fill="none" stroke="#fbbf24" stroke-width="1.5" marker-end="url(#arrow-amber)"/>
+        <path d="M 490 585 L 515 585 L 515 615 L 538 615" fill="none" stroke="#fbbf24" stroke-width="1.5" marker-end="url(#arrow-amber)"/>
+        <path d="M 720 505 L 745 505 L 745 552 L 768 552" fill="none" stroke="#fbbf24" stroke-width="1.5" marker-end="url(#arrow-amber)"/>
+        <path d="M 720 615 L 745 615 L 745 578 L 768 578" fill="none" stroke="#fbbf24" stroke-width="1.5" marker-end="url(#arrow-amber)"/>
+        <line x1="850" y1="610" x2="850" y2="643" stroke="#fb7185" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <path d="M 930 665 L 950 665 L 950 520 L 968 520" fill="none" stroke="#22d3ee" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <line x1="1035" y1="550" x2="1035" y2="588" stroke="#22d3ee" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+
+        <!-- ============ PHASE 1 BOUNDARY ============ -->
+        <rect x="20" y="40" width="1160" height="370" rx="12" fill="rgba(52, 211, 153, 0.04)" stroke="#34d399" stroke-width="1" stroke-dasharray="8,4"/>
+        <text x="34" y="60" fill="#34d399" font-size="11" font-weight="600">阶段 1 · 数据采集与批处理（已完成 — 2026-12-07 至 2026-12-30，24 天）</text>
+        <text x="34" y="392" fill="#64748b" font-size="8">4,308 条总信号 · 3,847 条冻结期信号 · 3,546 条已完成 VLM 研判 · 30,707 根 1m K 线/币种</text>
+
+        <!-- Bybit WS -->
+        <rect x="40" y="90" width="120" height="64" rx="6" fill="#0f172a"/>
+        <rect x="40" y="90" width="120" height="64" rx="6" fill="rgba(30, 41, 59, 0.5)" stroke="#94a3b8" stroke-width="1.5"/>
+        <text x="100" y="115" fill="white" font-size="11" font-weight="600" text-anchor="middle">Bybit WS</text>
+        <text x="100" y="131" fill="#94a3b8" font-size="8" text-anchor="middle">外部实时数据源</text>
+        <!-- Collector -->
+        <rect x="200" y="90" width="150" height="64" rx="6" fill="#0f172a"/>
+        <rect x="200" y="90" width="150" height="64" rx="6" fill="rgba(6, 78, 59, 0.4)" stroke="#34d399" stroke-width="1.5"/>
+        <text x="275" y="110" fill="white" font-size="11" font-weight="600" text-anchor="middle">Collector</text>
+        <text x="275" y="125" fill="#94a3b8" font-size="8" text-anchor="middle">collector.py · ws+REST 回补</text>
+        <text x="275" y="138" fill="#94a3b8" font-size="8" text-anchor="middle">kline.1m · book.50 · tickers</text>
+        <!-- Detector -->
+        <rect x="390" y="90" width="150" height="64" rx="6" fill="#0f172a"/>
+        <rect x="390" y="90" width="150" height="64" rx="6" fill="rgba(6, 78, 59, 0.4)" stroke="#34d399" stroke-width="1.5"/>
+        <text x="465" y="110" fill="white" font-size="11" font-weight="600" text-anchor="middle">Detector</text>
+        <text x="465" y="125" fill="#94a3b8" font-size="8" text-anchor="middle">OBI≥0.65 · MAD-Z≥3.5</text>
+        <text x="465" y="138" fill="#94a3b8" font-size="8" text-anchor="middle">funding≥0.05% · cooldown</text>
+        <!-- Plotter -->
+        <rect x="580" y="90" width="110" height="64" rx="6" fill="#0f172a"/>
+        <rect x="580" y="90" width="110" height="64" rx="6" fill="rgba(6, 78, 59, 0.4)" stroke="#34d399" stroke-width="1.5"/>
+        <text x="635" y="115" fill="white" font-size="11" font-weight="600" text-anchor="middle">Plotter</text>
+        <text x="635" y="131" fill="#94a3b8" font-size="8" text-anchor="middle">960×480 双联诊断图</text>
+        <!-- Analyzer -->
+        <rect x="740" y="90" width="180" height="64" rx="6" fill="#0f172a"/>
+        <rect x="740" y="90" width="180" height="64" rx="6" fill="rgba(120, 53, 15, 0.3)" stroke="#fbbf24" stroke-width="1.5"/>
+        <text x="830" y="108" fill="white" font-size="11" font-weight="600" text-anchor="middle">Analyzer（VLM 研判）</text>
+        <text x="830" y="123" fill="#94a3b8" font-size="8" text-anchor="middle">direct HTTP / CLI fallback</text>
+        <text x="830" y="136" fill="#94a3b8" font-size="8" text-anchor="middle">支持采样模式 + 夜间批回填</text>
+        <!-- Telegram -->
+        <rect x="960" y="90" width="120" height="64" rx="6" fill="#0f172a"/>
+        <rect x="960" y="90" width="120" height="64" rx="6" fill="rgba(8, 51, 68, 0.4)" stroke="#22d3ee" stroke-width="1.5"/>
+        <text x="1020" y="112" fill="white" font-size="11" font-weight="600" text-anchor="middle">Telegram 推送</text>
+        <text x="1020" y="127" fill="#94a3b8" font-size="8" text-anchor="middle">conf≥7 且非 NEUTRAL</text>
+        <text x="1020" y="140" fill="#94a3b8" font-size="8" text-anchor="middle">29 条实盘告警已复盘</text>
+
+        <!-- Charts -->
+        <rect x="580" y="208" width="110" height="56" rx="6" fill="#0f172a"/>
+        <rect x="580" y="208" width="110" height="56" rx="6" fill="rgba(76, 29, 149, 0.4)" stroke="#a78bfa" stroke-width="1.5"/>
+        <text x="635" y="230" fill="white" font-size="10" font-weight="600" text-anchor="middle">data/charts/</text>
+        <text x="635" y="245" fill="#94a3b8" font-size="8" text-anchor="middle">诊断 PNG（gitignored）</text>
+        <!-- SQLite -->
+        <rect x="330" y="228" width="220" height="92" rx="6" fill="#0f172a"/>
+        <rect x="330" y="228" width="220" height="92" rx="6" fill="rgba(76, 29, 149, 0.4)" stroke="#a78bfa" stroke-width="1.5"/>
+        <text x="440" y="250" fill="white" font-size="11" font-weight="600" text-anchor="middle">SQLite · data/market.db</text>
+        <text x="440" y="266" fill="#94a3b8" font-size="8" text-anchor="middle">signals: features · chart_path · ai_json</text>
+        <text x="440" y="279" fill="#94a3b8" font-size="8" text-anchor="middle">direction · confidence · notified</text>
+        <text x="440" y="292" fill="#94a3b8" font-size="8" text-anchor="middle">klines_1m: 精确回溯 5m~4h 收益</text>
+        <text x="440" y="308" fill="#a78bfa" font-size="7" text-anchor="middle">WAL 模式 · 本地只读评估</text>
+        <!-- MEMORY.md -->
+        <rect x="760" y="240" width="130" height="50" rx="6" fill="#0f172a"/>
+        <rect x="760" y="240" width="130" height="50" rx="6" fill="rgba(136, 19, 55, 0.4)" stroke="#fb7185" stroke-width="1.5"/>
+        <text x="825" y="260" fill="white" font-size="10" font-weight="600" text-anchor="middle">MEMORY.md</text>
+        <text x="825" y="275" fill="#94a3b8" font-size="8" text-anchor="middle">6 条研判准则</text>
+        <!-- Track loop -->
+        <rect x="960" y="230" width="120" height="64" rx="6" fill="#0f172a"/>
+        <rect x="960" y="230" width="120" height="64" rx="6" fill="rgba(6, 78, 59, 0.4)" stroke="#34d399" stroke-width="1.5"/>
+        <text x="1020" y="255" fill="white" font-size="11" font-weight="600" text-anchor="middle">Track loop</text>
+        <text x="1020" y="271" fill="#94a3b8" font-size="8" text-anchor="middle">每 60s 回填</text>
+        <text x="1020" y="284" fill="#94a3b8" font-size="8" text-anchor="middle">1h / 4h 历史 K 线</text>
+
+        <!-- Legend -->
+        <text x="60" y="212" fill="white" font-size="10" font-weight="600">图例</text>
+        <rect x="60" y="222" width="16" height="10" rx="2" fill="rgba(30, 41, 59, 0.5)" stroke="#94a3b8" stroke-width="1"/>
+        <text x="82" y="230" fill="#94a3b8" font-size="8">外部数据源</text>
+        <rect x="60" y="238" width="16" height="10" rx="2" fill="rgba(6, 78, 59, 0.4)" stroke="#34d399" stroke-width="1"/>
+        <text x="82" y="246" fill="#94a3b8" font-size="8">管道组件（已完成）</text>
+        <rect x="60" y="254" width="16" height="10" rx="2" fill="rgba(120, 53, 15, 0.3)" stroke="#fbbf24" stroke-width="1"/>
+        <text x="82" y="262" fill="#94a3b8" font-size="8">本地模型服务</text>
+        <rect x="60" y="270" width="16" height="10" rx="2" fill="rgba(76, 29, 149, 0.4)" stroke="#a78bfa" stroke-width="1"/>
+        <text x="82" y="278" fill="#94a3b8" font-size="8">存储 / 数据集</text>
+        <rect x="60" y="286" width="16" height="10" rx="2" fill="rgba(8, 51, 68, 0.4)" stroke="#22d3ee" stroke-width="1"/>
+        <text x="82" y="294" fill="#94a3b8" font-size="8">输出 / 执行</text>
+        <rect x="60" y="302" width="16" height="10" rx="2" fill="rgba(136, 19, 55, 0.4)" stroke="#fb7185" stroke-width="1"/>
+        <text x="82" y="310" fill="#94a3b8" font-size="8">准则 / 成本闸门</text>
+
+        <!-- ============ PHASE 2/3 BOUNDARY ============ -->
+        <rect x="20" y="450" width="1160" height="340" rx="12" fill="rgba(251, 113, 133, 0.04)" stroke="#fb7185" stroke-width="1" stroke-dasharray="8,4"/>
+        <text x="34" y="470" fill="#fb7185" font-size="11" font-weight="600">阶段 2 · 实证评估完成（未通过成本闸门 → 终止实盘化，开源归档）</text>
+
+        <!-- Eval -->
+        <rect x="40" y="520" width="210" height="90" rx="6" fill="#0f172a"/>
+        <rect x="40" y="520" width="210" height="90" rx="6" fill="rgba(52, 211, 153, 0.14)" stroke="#34d399" stroke-width="1.5"/>
+        <text x="145" y="542" fill="white" font-size="11" font-weight="600" text-anchor="middle">evaluate.py（已完成）</text>
+        <text x="145" y="558" fill="#94a3b8" font-size="8" text-anchor="middle">多周期收益 · 校准曲线</text>
+        <text x="145" y="571" fill="#94a3b8" font-size="8" text-anchor="middle">2×2 归因 · 朴素基线对比</text>
+        <text x="145" y="584" fill="#94a3b8" font-size="8" text-anchor="middle">非重叠模拟 · Walk-Forward</text>
+        <text x="145" y="600" fill="#34d399" font-size="7" text-anchor="middle">只读可复现评估脚本</text>
+        <!-- Attribution -->
+        <rect x="300" y="520" width="190" height="90" rx="6" fill="#0f172a"/>
+        <rect x="300" y="520" width="190" height="90" rx="6" fill="rgba(251, 191, 36, 0.14)" stroke="#fbbf24" stroke-width="1.5"/>
+        <text x="395" y="542" fill="white" font-size="11" font-weight="600" text-anchor="middle">核心归因发现</text>
+        <text x="395" y="558" fill="#94a3b8" font-size="8" text-anchor="middle">sign(OBI) 一致率 100.0%</text>
+        <text x="395" y="571" fill="#94a3b8" font-size="8" text-anchor="middle">过滤增益来自 past_60m 顺势</text>
+        <text x="395" y="584" fill="#94a3b8" font-size="8" text-anchor="middle">trap_risk 98.8% 坍缩为 medium</text>
+        <text x="395" y="600" fill="#fbbf24" font-size="7" text-anchor="middle">1h→4h 回吐 t = -2.71 ~ -3.28</text>
+        <!-- OOS -->
+        <rect x="540" y="470" width="180" height="70" rx="6" fill="#0f172a"/>
+        <rect x="540" y="470" width="180" height="70" rx="6" fill="rgba(251, 113, 133, 0.12)" stroke="#fb7185" stroke-width="1.5"/>
+        <text x="630" y="490" fill="white" font-size="10" font-weight="600" text-anchor="middle">Walk-Forward 样本外</text>
+        <text x="630" y="505" fill="#94a3b8" font-size="8" text-anchor="middle">H1 → H2（12-20 切分）</text>
+        <text x="630" y="518" fill="#94a3b8" font-size="8" text-anchor="middle">LogReg Top30%: -0.051%</text>
+        <text x="630" y="532" fill="#fb7185" font-size="7" text-anchor="middle">confidence 权重 -0.1061</text>
+        <!-- Forward -->
+        <rect x="540" y="580" width="180" height="70" rx="6" fill="#0f172a"/>
+        <rect x="540" y="580" width="180" height="70" rx="6" fill="rgba(251, 113, 133, 0.12)" stroke="#fb7185" stroke-width="1.5"/>
+        <text x="630" y="600" fill="white" font-size="10" font-weight="600" text-anchor="middle">实盘推送复盘（29 条）</text>
+        <text x="630" y="615" fill="#94a3b8" font-size="8" text-anchor="middle">冻结期 23 条：1h WR 47.8%</text>
+        <text x="630" y="628" fill="#94a3b8" font-size="8" text-anchor="middle">4h WR 40.0%（-0.212%）</text>
+        <text x="630" y="642" fill="#fb7185" font-size="7" text-anchor="middle">早期两笔 2R 为小样本幸存者偏差</text>
+        <!-- Decision -->
+        <rect x="770" y="520" width="160" height="90" rx="6" fill="#0f172a"/>
+        <rect x="770" y="520" width="160" height="90" rx="6" fill="rgba(136, 19, 55, 0.35)" stroke="#fb7185" stroke-width="1.5"/>
+        <text x="850" y="544" fill="white" font-size="11" font-weight="600" text-anchor="middle">判定结果</text>
+        <text x="850" y="562" fill="#fb7185" font-size="10" font-weight="700" text-anchor="middle">FAIL Cost Gate</text>
+        <text x="850" y="580" fill="#94a3b8" font-size="8" text-anchor="middle">扣 10bps 后净 EV &lt; 0</text>
+        <text x="850" y="596" fill="#94a3b8" font-size="8" text-anchor="middle">不进入模拟盘/实盘</text>
+        <!-- Cost gate -->
+        <rect x="770" y="645" width="160" height="44" rx="6" fill="#0f172a"/>
+        <rect x="770" y="645" width="160" height="44" rx="6" fill="rgba(136, 19, 55, 0.5)" stroke="#fb7185" stroke-width="1.5"/>
+        <text x="850" y="663" fill="white" font-size="10" font-weight="600" text-anchor="middle">成本闸门（拦截）</text>
+        <text x="850" y="678" fill="#fb7185" font-size="8" text-anchor="middle">净 EV -0.006% ~ -0.092%</text>
+        <!-- Paper (stopped) -->
+        <rect x="970" y="490" width="130" height="60" rx="6" fill="#0f172a"/>
+        <rect x="970" y="490" width="130" height="60" rx="6" fill="rgba(30, 41, 59, 0.4)" stroke="#475569" stroke-width="1.5" stroke-dasharray="5,3"/>
+        <text x="1035" y="516" fill="#64748b" font-size="10" font-weight="600" text-anchor="middle">模拟盘（已拦截）</text>
+        <text x="1035" y="532" fill="#475569" font-size="8" text-anchor="middle">未通过成本闸门</text>
+        <!-- Live (stopped) -->
+        <rect x="970" y="590" width="130" height="60" rx="6" fill="#0f172a"/>
+        <rect x="970" y="590" width="130" height="60" rx="6" fill="rgba(30, 41, 59, 0.4)" stroke="#475569" stroke-width="1.5" stroke-dasharray="5,3"/>
+        <text x="1035" y="616" fill="#64748b" font-size="10" font-weight="600" text-anchor="middle">实盘（已拦截）</text>
+        <text x="1035" y="632" fill="#475569" font-size="8" text-anchor="middle">避免无效资金损耗</text>
+        <!-- Conclusion box -->
+        <rect x="300" y="700" width="630" height="64" rx="6" fill="#0f172a"/>
+        <rect x="300" y="700" width="630" height="64" rx="6" fill="rgba(120, 53, 15, 0.15)" stroke="#fbbf24" stroke-width="1" stroke-dasharray="5,3"/>
+        <text x="615" y="720" fill="#fbbf24" font-size="10" font-weight="600" text-anchor="middle">关键启示</text>
+        <text x="615" y="736" fill="#94a3b8" font-size="8" text-anchor="middle">毫秒/秒级 OBI 微结构信号 × 慢速 VLM 推理 × 1h–4h 持有窗口存在天然时间尺度错配</text>
+        <text x="615" y="750" fill="#94a3b8" font-size="8" text-anchor="middle">交易扳机应交给可回测的机械规则，LLM 更适合担任环境注解、事件归因与复盘工具</text>
+      </svg>
+    </div>
+
+    <div class="cards">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-dot emerald"></div>
+          <h3>阶段 1 采集已完成（24 天）</h3>
+        </div>
+        <ul>
+          <li>• 2026-12-07 至 2026-12-30（BTC/ETH/SOL）</li>
+          <li>• 30,707 根 1m K 线 / 币种</li>
+          <li>• 4,308 条总信号（冻结期 3,847 / 已研判 3,546）</li>
+          <li>• 修复深度图反转、重启预热与历史结算误差</li>
+          <li>• vol_funding 触发 0 次（阈值 0.0005 过高）</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-dot rose"></div>
+          <h3>阶段 2 评估：未过成本闸门</h3>
+        </div>
+        <ul>
+          <li>• 冻结期 1h 均值 +0.040%（t_day=+1.09，扣 10bps 为 -0.060%）</li>
+          <li>• 非重叠 1h conf≥7：79 笔净累计 -0.43%</li>
+          <li>• 1h→4h 回吐：-0.088%（t=-2.71）</li>
+          <li>• 冻结期实盘推送 23 条：1h 胜率 47.8%、4h 40.0%</li>
+          <li>• 置信度与收益未呈正相关（conf=4 优于 conf=6/7）</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-dot violet"></div>
+          <h3>归档与复现</h3>
+        </div>
+        <ul>
+          <li>• 完整报告：docs/evaluation_report.md</li>
+          <li>• 修复对比：docs/bugfix_comparison_report.md</li>
+          <li>• 一键复现：python evaluate.py --db data/market.db</li>
+          <li>• 作为开源负结果研究案例与实验脚手架发布</li>
+          <li>• 本项目仅供量化研究参考，不构成投资建议</li>
+        </ul>
+      </div>
+    </div>
+
+    <p class="footer">crypto-radar · 24-day empirical study archive · MIT License</p>
+  </div>
+</body>
+</html>

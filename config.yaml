@@ -1,0 +1,38 @@
+# crypto-radar configuration (public defaults)
+# Put personal Telegram chat/thread IDs or local overrides in gitignored
+# `config.local.yaml` (auto-merged when loading `config.yaml`) or env var
+# `RADAR_TELEGRAM_TARGET`.
+symbols:
+  - BTCUSDT
+  - ETHUSDT
+  - SOLUSDT
+
+thresholds:
+  mad_z: 3.5                # robust Z-score (rolling MAD) trigger level on 1m returns
+  obi: 0.65                 # top-5 order book imbalance trigger level
+  volume_median_mult: 3.0   # 1m volume >= 3x median of last 60 bars
+  funding_rate: 0.0005      # |funding rate| required for volume-spike signal
+
+cooldown_seconds: 900       # per-symbol cooldown between triggers
+
+db_path: data/market.db
+
+telegram:
+  min_confidence: 7         # only push alerts with confidence >= this
+  target: telegram          # e.g. telegram or telegram:<chat_id>:<thread_id>; set personal IDs in config.local.yaml or RADAR_TELEGRAM_TARGET
+
+collector:
+  ws_url: wss://stream.bybit.com/v5/public/linear
+  kline_window: 120         # in-memory 1m kline sliding window
+  heartbeat_seconds: 20
+  reconnect_max_backoff: 60
+
+analyzer:
+  enabled: false            # false = sampling mode (collect signals+charts+tracking only; backfill via batch_analyze.py); true = live AI analysis
+  dry_run: true             # true = print briefing only, do not send to Telegram (override in config.local.yaml for live pushes)
+  backend: direct           # direct (OpenAI-compatible HTTP endpoint) | hermes (optional CLI fallback)
+  base_url: http://127.0.0.1:8000/v1
+  api_key: local
+  model: local/qwen
+  run_budget_seconds: 180
+  memory_file: MEMORY.md
